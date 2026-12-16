@@ -273,6 +273,11 @@ export function DraftDialog({ post, ready, personName }: { post: ContentPost; re
               </button>
             </div>
           )}
+          {!ready && (
+            <p className="rounded-lg border border-line bg-canvas p-3 text-sm">
+              <b>✦ Write with AI</b> appears here once {personName}’s <b>Voice profile</b> is filled in (how they sound and what they post about, or a few of their posts). Close this and press <b>Voice profile</b> at the top of their page.
+            </p>
+          )}
           {error && <p role="alert" className="field-error">{error}</p>}
           <div className="sheet-actions">
             <button type="button" className="btn-ghost" onClick={close}>Close</button>
