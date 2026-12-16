@@ -4,7 +4,7 @@
 import Link from 'next/link'
 import { LogoMark } from '@/components/ui/icons'
 
-export const CONTACT_EMAIL = 'yatharth@atmors.com'
+export const CONTACT_EMAIL = 'yazankhan@atmors.com'
 
 export function PublicShell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return (

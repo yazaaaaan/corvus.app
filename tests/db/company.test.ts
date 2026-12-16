@@ -65,10 +65,12 @@ describe('upgrading Atmors to multi-company', () => {
     // Only the owner manages people; the other admin doesn't.
     const can = async (id: string) => (await up.as<{ can: boolean }>({ id }, `select public.can_manage_team($1) as can`, [org.id]))[0].can
     expect([await can(owner), await can(staff)]).toEqual([true, false])
-    // Sign-up migration: Atmors keeps AI, and its owner runs the platform.
+    // Sign-up migration: Atmors keeps AI.
     expect((await up.sql<{ ai_enabled: boolean }>(`select ai_enabled from public.organizations`))[0].ai_enabled).toBe(true)
     const admin = async (id: string) => (await up.as<{ yes: boolean }>({ id }, `select public.is_platform_admin() as yes`))[0].yes
-    expect([await admin(owner), await admin(staff)]).toEqual([true, false])
+    // Corvus: Ops' owner is no longer platform admin (20261216000300); the role
+    // belongs to yazankhan@atmors.com, see platform-admin.test.ts.
+    expect([await admin(owner), await admin(staff)]).toEqual([false, false])
     // AI usage migration: Atmors is the house company, with no limit, and Scout runs on the house key.
     const [ai] = await up.sql<{ ai_house: boolean; ai_monthly_limit: number | null }>(`select ai_house, ai_monthly_limit from public.organizations`)
     expect(ai).toEqual({ ai_house: true, ai_monthly_limit: null })
