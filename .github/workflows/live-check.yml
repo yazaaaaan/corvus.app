@@ -1,0 +1,54 @@
+# Scheduled checks of the deployed app. GitHub emails the repo owner when a run fails.
+# Tags: AC-12 AC-14 SEC-HEADERS SEC-RLS (PRD §18.3 Ongoing maintenance)
+name: Live checks
+on:
+  schedule:
+    - cron: '0 */6 * * *'   # every 6 hours (UTC)
+  workflow_dispatch:         # "Run workflow" button in the Actions tab
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  APP_URL: https://corvus-app.vercel.app
+
+jobs:
+  site:
+    name: Live site (read-only, no secrets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait for Vercel to finish deploying this push
+        if: github.event_name == 'push'
+        run: sleep 120
+      - run: node scripts/live-check.mjs "$APP_URL"
+
+  database:
+    name: Live database authorization (rolled back)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Opt-in: runs only if the SUPABASE_ACCESS_TOKEN repository secret exists.
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: npm ci
+      - if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: npx supabase link --project-ref lwthabhjwmirvhjcsyle
+      - if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: node scripts/live-db-check.mjs
+      - if: env.SUPABASE_ACCESS_TOKEN == ''
+        run: echo "Skipped — add a SUPABASE_ACCESS_TOKEN repository secret to enable live database checks."

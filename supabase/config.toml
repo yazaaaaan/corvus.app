@@ -1,0 +1,56 @@
+# Local Supabase stack (`npm run db:start`). Production auth settings must be
+# mirrored in the Supabase dashboard — see docs/SECURITY.md.
+# Tags: SEC-AUTHN FR-001
+project_id = "startup-ops"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]          # the private `app` schema is intentionally NOT exposed
+extra_search_path = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[realtime]
+enabled = true
+
+[storage]
+enabled = true
+file_size_limit = "10MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+# Invitation-only: no public self sign-up.
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enable_signup = false
+double_confirm_changes = true
+enable_confirmations = true
+otp_expiry = 900
+max_frequency = "60s"
+secure_password_change = true
+
+[auth.rate_limit]
+email_sent = 30
+token_verifications = 30
+sign_in_sign_ups = 30
+
+# Called by pg_cron with the scheduler token from Vault (checked inside the
+# function), not a user JWT.
+[functions.calendly-watch]
+verify_jwt = false
+
+# Called by kie.ai (callback, per-job token) and pg_cron (Vault token) as
+# well as admins (their session, checked in the database).
+[functions.content-image]
+verify_jwt = false

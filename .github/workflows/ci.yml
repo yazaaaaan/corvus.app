@@ -1,0 +1,44 @@
+# Tags: AC-14 SEC-DEPS SEC-SECRETS (PRD §15 Dependency security, §17, App. B)
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type-check
+        run: npm run typecheck
+      - name: Unit + database/RLS tests (PGlite)
+        run: npm test
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://ci.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-000000
+          APP_URL: http://localhost:3000
+      - name: No server secrets in client bundles
+        run: |
+          if grep -rlE "SUPABASE_SERVICE_ROLE_KEY|CRON_SECRET|NOTIFICATION_WEBHOOK_SECRET|createAdminClient" .next/static; then
+            echo "Server-only identifiers found in client bundles" && exit 1
+          fi
+      - name: Dependency audit (production deps)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
