@@ -253,7 +253,7 @@ export function CarouselDialog({ postId, topic, person, ready, carousel, images 
               <p className="muted">A carousel is a swipeable PDF. The AI turns this post into 6–9 slides in {person.name}’s voice; you can edit everything after.</p>
               {error && <p role="alert" className="field-error">{error}</p>}
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn-primary" disabled={!ready || busy !== null} onClick={aiDraft}
+                <button type="button" className="btn-ai" disabled={!ready || busy !== null} onClick={aiDraft}
                   title={ready ? undefined : 'Fill in the voice profile first'}>{busy === 'ai' ? 'Writing slides… (up to a minute)' : '✦ Make slides with AI'}</button>
                 <button type="button" className="btn-secondary" onClick={() => setSlides(blank())}>Start from a blank template</button>
               </div>

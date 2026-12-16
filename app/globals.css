@@ -19,6 +19,12 @@
   --color-pine-ink: #c9c3b6;
   --color-pine-muted: #8b8579;
   --color-mint: #ff7360;
+  /* Corvus rail: the sidebar is paper, not a dark panel. */
+  --color-rail: #ebe5d6;
+  --color-rail-hover: #e0d8c5;
+  --color-rail-line: #d3c9b2;
+  --color-rail-ink: #3f3c36;
+  --color-rail-muted: #77715f;
   --color-brand: #c2321f;
   --color-brand-strong: #9e2716;
   --color-info: #2b5b86;
@@ -57,6 +63,11 @@ html[data-theme=dark] {
   --color-pine-ink: #bdb7aa;
   --color-pine-muted: #7d786d;
   --color-mint: #ff7360;
+  --color-rail: #151412;
+  --color-rail-hover: #22201d;
+  --color-rail-line: #2e2c28;
+  --color-rail-ink: #c9c3b6;
+  --color-rail-muted: #8b8579;
   --color-brand: #d93a2b;
   --color-brand-strong: #f0503f;
   --color-info: #8db8e0;
@@ -124,30 +135,33 @@ a, button, summary, select, label, input, textarea { -webkit-tap-highlight-color
 :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
 
 @layer components {
-  .card { @apply rounded-xl border border-line bg-surface p-4 shadow-(--shadow-card) sm:p-5; }
-  .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-ghost {
-    @apply inline-flex min-h-11 md:min-h-10 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-medium select-none disabled:cursor-not-allowed disabled:opacity-50;
+  /* Paper cards: square-ish edges, ink hairline, no soft float (Corvus, not Ops). */
+  .card { @apply rounded-[6px] border border-rail-line bg-surface p-4 sm:p-5; }
+  .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .btn-ai {
+    @apply inline-flex min-h-11 md:min-h-10 items-center justify-center gap-2 rounded-full border border-transparent px-5 py-2 text-sm font-medium select-none transition-[transform,background-color,color,box-shadow] duration-200 disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-primary { @apply bg-brand text-white hover:bg-brand-strong active:bg-brand-strong; }
-  .btn-secondary { @apply border-line bg-surface text-ink hover:bg-canvas active:bg-line/60; }
+  /* Main actions are ink; red is kept for Corvus' own voice (the AI ✦ actions, the brand). */
+  .btn-primary { @apply bg-ink text-canvas hover:-translate-y-px hover:shadow-[0_3px_0_var(--color-brand)] active:translate-y-0 active:shadow-none; }
+  .btn-ai { @apply bg-brand text-white hover:-translate-y-px hover:shadow-[0_3px_0_var(--color-ink)] active:translate-y-0 active:shadow-none; }
+  .btn-secondary { @apply border-ink/80 bg-transparent text-ink hover:bg-ink hover:text-canvas; }
   .btn-danger { @apply bg-danger text-white hover:opacity-90 dark:text-canvas; }
-  .btn-ghost { @apply text-ink-soft hover:bg-canvas hover:text-ink active:bg-line/60; }
+  .btn-ghost { @apply text-ink-soft hover:bg-rail-hover hover:text-ink active:bg-rail-line; }
   .btn-sm { @apply min-h-9 gap-1.5 px-3 py-1.5 text-[13px] md:min-h-8; }
-  .icon-btn { @apply inline-flex size-9 items-center justify-center rounded-lg text-ink-soft hover:bg-canvas hover:text-ink active:bg-line/60; }
+  .icon-btn { @apply inline-flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-rail-hover hover:text-ink active:bg-rail-line; }
   /* 16px text on phones stops iOS Safari zooming into focused fields. */
-  .input { @apply block w-full min-h-11 rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-soft/60 focus:border-brand focus:ring-3 focus:ring-brand/12 focus:outline-none md:min-h-10 md:text-sm; }
-  .label { @apply mb-1 block text-sm font-medium text-ink; }
+  .input { @apply block w-full min-h-11 rounded-[6px] border border-rail-line bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-soft/60 focus:border-ink focus:ring-3 focus:ring-ink/8 focus:outline-none md:min-h-10 md:text-sm; }
+  .label { @apply mb-1.5 block font-mono text-[11px] uppercase tracking-[0.1em] text-ink-soft; }
   .hint { @apply mt-1 text-xs text-ink-soft; }
   .field-error { @apply mt-1 text-xs font-medium text-danger; }
-  .h1 { @apply text-[1.65rem] leading-tight font-bold tracking-[-0.025em]; }
-  .h2 { @apply text-[1.05rem] font-semibold tracking-[-0.01em]; }
+  .h1 { @apply font-[family-name:var(--font-display)] text-[2.3rem] leading-[1.02] font-normal tracking-[-0.015em] md:text-[2.7rem]; }
+  .h2 { @apply font-[family-name:var(--font-display)] text-[1.45rem] leading-tight font-normal tracking-[-0.01em]; }
   .muted { @apply text-sm text-ink-soft; }
   .table { @apply w-full border-collapse text-left text-sm; }
-  .table th { @apply border-b border-line px-3 py-2 text-xs font-semibold text-ink-soft; }
+  .table th { @apply border-b border-ink/70 px-3 py-2 font-mono text-[10px] font-normal uppercase tracking-[0.12em] text-ink-soft; }
   .table td { @apply border-b border-line px-3 py-2 align-top; }
   .link { @apply font-medium text-brand underline-offset-2 hover:underline; }
   /* Native <dialog>: bottom sheet on phones, centred card from sm up. */
-  .sheet { @apply mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-line bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-ink shadow-xl backdrop:bg-black/35 dark:backdrop:bg-black/60 sm:m-auto sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-xl sm:pb-0; }
+  .sheet { @apply mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-ink/80 bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-ink shadow-[6px_6px_0_var(--color-ink)] backdrop:bg-[#161513]/40 backdrop:backdrop-blur-[2px] dark:backdrop:bg-black/60 sm:m-auto sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-[8px] sm:pb-0; }
   /* Phone menu: the sidebar as a drawer from the left edge. */
   .drawer { @apply fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(86vw,20rem)] max-w-none overflow-hidden border-0 p-0 shadow-2xl backdrop:bg-black/45; }
   .sheet-actions { @apply flex flex-col-reverse gap-2 sm:flex-row sm:justify-end; }
@@ -165,7 +179,6 @@ a, button, summary, select, label, input, textarea { -webkit-tap-highlight-color
 
 /* Corvus display type: page titles and the welcome page use Instrument Serif. */
 h1, .welcome h1, .welcome-serif { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; }
-main h1 { font-size: clamp(1.9rem, 3vw, 2.4rem); line-height: 1.05; }
 .welcome em { font-style: italic; }
 
 /* Brain: questions arrive like a page being set, answers stack in. */
@@ -173,7 +186,7 @@ main h1 { font-size: clamp(1.9rem, 3vw, 2.4rem); line-height: 1.05; }
   .brain-q { animation: brain-in .6s var(--ease-out-soft) both; }
   .brain-entry { animation: brain-in .5s var(--ease-out-soft) both; }
   .card { transition: transform .3s var(--ease-out-soft), box-shadow .3s var(--ease-out-soft); }
-  main > .card:hover, .brain-card:hover { transform: translateY(-1px); }
+  a.card:hover, .home-card:hover, .brain-card:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--color-ink); }
 }
 @keyframes brain-in { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 

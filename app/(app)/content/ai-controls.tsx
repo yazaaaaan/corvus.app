@@ -85,7 +85,7 @@ function VoiceFiller({ person, onFill }: { person: ContentPerson; onFill: (v: Vo
       <textarea id={`${fid}-t`} className="input" rows={6} maxLength={MAX_VOICE_SOURCE} value={text} onChange={(e) => setText(e.target.value)}
         placeholder={mode === 'posts' ? 'Paste their LinkedIn activity page here…' : '1. I run… 2. …'} />
       {error && <p role="alert" className="field-error">{error}</p>}
-      <button type="button" className="btn-primary" disabled={busy || text.trim().length < 80} onClick={fill}>
+      <button type="button" className="btn-ai" disabled={busy || text.trim().length < 80} onClick={fill}>
         {busy ? 'Reading… (up to a minute)' : '✦ Fill the profile'}
       </button>
     </section>
@@ -161,7 +161,7 @@ export function IdeasButton({ personId, ready, perWeek }: { personId: string; re
 
   return (
     <>
-      <button type="button" className="btn-secondary" disabled={!ready} title={ready ? undefined : 'Fill in the voice profile first'}
+      <button type="button" className="btn-ai" disabled={!ready} title={ready ? undefined : 'Fill in the voice profile first'}
         onClick={() => { setError(null); ref.current?.showModal() }}>✦ Suggest ideas</button>
       <dialog ref={ref} aria-labelledby={`${fid}-h`} className="sheet sm:w-[min(28rem,calc(100vw-2rem))]">
         <form onSubmit={submit} className="space-y-3 p-4">
@@ -231,7 +231,7 @@ export function DraftDialog({ post, ready, personName }: { post: ContentPost; re
   const label = post.draft ? (post.draft_source === 'ai' ? 'Open post (AI draft)' : 'Open post') : ready ? '✦ Write with AI' : 'Write post'
   return (
     <>
-      <button type="button" className={post.draft ? 'btn-ghost btn-sm' : 'btn-secondary btn-sm'}
+      <button type="button" className={post.draft ? 'btn-ghost btn-sm' : ready ? 'btn-ai btn-sm' : 'btn-secondary btn-sm'}
         onClick={() => { setText(post.draft); setSaved(post.draft); setOptions([]); setError(null); ref.current?.showModal() }}>{label}</button>
       <dialog ref={ref} aria-labelledby={`${fid}-h`} className="sheet sm:w-[min(44rem,calc(100vw-2rem))]">
         <div className="space-y-3 p-4">
@@ -267,7 +267,7 @@ export function DraftDialog({ post, ready, personName }: { post: ContentPost; re
                 <input id={`${fid}-n`} className="input" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
                   placeholder={saved || text ? 'e.g. shorter, more personal, open with the number' : 'e.g. mention the 40% drop in churn'} autoComplete="off" />
               </div>
-              <button type="button" className="btn-primary" disabled={writing || busy || (dirty && Boolean(saved))} onClick={runWrite}
+              <button type="button" className="btn-ai" disabled={writing || busy || (dirty && Boolean(saved))} onClick={runWrite}
                 title={dirty && saved ? 'Save or undo your edit first' : undefined}>
                 {writing ? (saved ? 'Reworking…' : 'Writing 3 versions… (up to two minutes)') : saved ? '✦ Rework' : '✦ Write with AI'}
               </button>
