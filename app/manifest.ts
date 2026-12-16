@@ -23,7 +23,7 @@ export default function manifest(): MetadataRoute.Manifest {
     // Lets the page ask Chrome (getInstalledRelatedApps) whether it is already installed.
     related_applications: [{ platform: 'webapp', url: '/manifest.webmanifest' }], // resolved against this manifest's own origin
     shortcuts: [
-      { name: 'My work', url: '/my-work' },
+      { name: 'Brain', url: '/brain' },
       { name: 'Notifications', url: '/notifications' },
     ],
   }

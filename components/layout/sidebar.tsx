@@ -109,7 +109,7 @@ function SidebarBody({ role, unread, pendingReviews, platformAdmin, account, org
                 {list.map((i) => (
                   <li key={i.href}>
                     <Item href={i.href} label={i.label} active={isActivePath(path, i.href)}
-                      badge={i.href === '/approvals' ? <Badge n={pendingReviews} tone="warn" label="pending" /> : undefined} />
+                       />
                   </li>
                 ))}
               </ul>
