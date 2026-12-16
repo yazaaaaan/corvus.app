@@ -1,7 +1,7 @@
 // Content → Calendar: every post across everyone on a month or week calendar
 // (due date, or the day it went out), who is short of their weekly target,
 // and what's overdue or undated. Filters: All / In-house / Clients.
-// Topics are typed by our admins or written by Gemini; shown as plain text.
+// Topics are typed by our admins or written by Claude; shown as plain text.
 // Tags: CONTENT SEC-XSS UX-RESPONSIVE UX-A11Y
 import type { Metadata } from 'next'
 import { HoverLink as Link } from '@/components/ui/hover-link'

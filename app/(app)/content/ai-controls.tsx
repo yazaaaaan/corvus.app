@@ -1,6 +1,6 @@
 'use client'
 // Content AI: the voice profile form, "Suggest ideas" and the post editor
-// (Write with AI, rework with a note, edit by hand, copy). Gemini runs on the
+// (Write with AI, rework with a note, edit by hand, copy). Claude runs on the
 // server; the database re-checks that the caller is an admin.
 // Tags: CONTENT UX-STATES UX-A11Y
 import { useId, useRef, useState } from 'react'
@@ -13,9 +13,9 @@ import type { ContentPerson, ContentPost } from '@/lib/content/types'
 function useCall() {
   const [working, setWorking] = useState(false)
   const [refreshing, refresh] = useRefresh()
-  async function call(path: string, body: Record<string, unknown>, done: string, method: 'POST' | 'PATCH' = 'POST') {
+  async function call(path: string, body: Record<string, unknown>, done: string, method: 'POST' | 'PATCH' = 'POST', timeoutMs?: number) {
     setWorking(true)
-    const res = await api(path, method, body)
+    const res = await api(path, method, body, timeoutMs ? { timeoutMs } : undefined)
     setWorking(false)
     if (!res.ok) return res.message
     toast(done)
@@ -38,7 +38,7 @@ const VOICE_FIELDS = [
 
 type VoiceDraft = Record<(typeof VOICE_FIELDS)[number]['name'], string>
 
-/** "Fill with AI": paste their LinkedIn posts, or answer 8 questions; Gemini fills the form below (not saved yet). */
+/** "Fill with AI": paste their LinkedIn posts, or answer 8 questions; Claude fills the form below (not saved yet). */
 function VoiceFiller({ person, onFill }: { person: ContentPerson; onFill: (v: VoiceDraft) => void }) {
   const fid = useId()
   const [mode, setMode] = useState<VoiceMode>(person.kind === 'client' ? 'posts' : 'interview')
@@ -49,7 +49,7 @@ function VoiceFiller({ person, onFill }: { person: ContentPerson; onFill: (v: Vo
   async function fill() {
     setBusy(true)
     setError(null)
-    const res = await api<VoiceDraft>(`/api/content/people/${person.id}/voice/draft`, 'POST', { mode, text })
+    const res = await api<VoiceDraft>(`/api/content/people/${person.id}/voice/draft`, 'POST', { mode, text }, { timeoutMs: 150_000 })
     setBusy(false)
     if (!res.ok) { setError(res.message); return }
     onFill(res.data)
@@ -154,7 +154,7 @@ export function IdeasButton({ personId, ready, perWeek }: { personId: string; re
     e.preventDefault()
     const count = Number(new FormData(e.currentTarget).get('count') ?? 5)
     setError(null)
-    const err = await call(`/api/content/people/${personId}/ideas`, { count }, `${count} ideas added to Idea`)
+    const err = await call(`/api/content/people/${personId}/ideas`, { count }, `${count} ideas added to Idea`, 'POST', 90_000)
     if (err) setError(err)
     else ref.current?.close()
   }
@@ -166,7 +166,7 @@ export function IdeasButton({ personId, ready, perWeek }: { personId: string; re
       <dialog ref={ref} aria-labelledby={`${fid}-h`} className="sheet sm:w-[min(28rem,calc(100vw-2rem))]">
         <form onSubmit={submit} className="space-y-3 p-4">
           <h2 id={`${fid}-h`} className="h2">Suggest post ideas</h2>
-          <p className="muted">Gemini reads their voice profile and the topics already on the board, then adds new ideas at Idea, spread across the next 7 days.</p>
+          <p className="muted">Claude reads their voice profile, their Brain answers and the topics already on the board, then adds new ideas at Idea, spread across the next 7 days.</p>
           <fieldset>
             <legend className="label">How many</legend>
             <div className="flex gap-2">
@@ -197,16 +197,21 @@ export function DraftDialog({ post, ready, personName }: { post: ContentPost; re
   const [saved, setSaved] = useState(post.draft) // what the server has now
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
+  // The versions Claude just wrote (fresh drafts come as three, each with a different hook).
+  const [options, setOptions] = useState<{ hook: string; text: string }[]>([])
+  const [usedStories, setUsedStories] = useState(0)
   const dirty = text.trim() !== saved.trim()
 
   async function write() {
     setError(null)
-    const res = await api<{ draft: string }>(`/api/content/posts/${post.id}/write`, 'POST', { instructions: note })
+    const res = await api<{ draft: string; options?: { hook: string; text: string }[]; stories?: number }>(`/api/content/posts/${post.id}/write`, 'POST', { instructions: note }, { timeoutMs: 180_000 })
     if (!res.ok) { setError(res.message); return }
     setText(res.data.draft)
     setSaved(res.data.draft)
+    setOptions(res.data.options && res.data.options.length > 1 ? res.data.options : [])
+    setUsedStories(res.data.stories ?? 0)
     setNote('')
-    toast(saved ? 'Reworked' : 'Post written')
+    toast(saved ? 'Reworked' : res.data.options && res.data.options.length > 1 ? `${res.data.options.length} versions written` : 'Post written')
     refresh()
   }
   const [writing, setWriting] = useState(false)
@@ -227,11 +232,28 @@ export function DraftDialog({ post, ready, personName }: { post: ContentPost; re
   return (
     <>
       <button type="button" className={post.draft ? 'btn-ghost btn-sm' : 'btn-secondary btn-sm'}
-        onClick={() => { setText(post.draft); setSaved(post.draft); setError(null); ref.current?.showModal() }}>{label}</button>
+        onClick={() => { setText(post.draft); setSaved(post.draft); setOptions([]); setError(null); ref.current?.showModal() }}>{label}</button>
       <dialog ref={ref} aria-labelledby={`${fid}-h`} className="sheet sm:w-[min(44rem,calc(100vw-2rem))]">
         <div className="space-y-3 p-4">
           <h2 id={`${fid}-h`} className="h2 break-words">{post.topic}</h2>
           <p className="muted">For {personName}.{post.angle && <> Angle: {post.angle}</>}</p>
+          {options.length > 1 && (
+            <div className="draft-options">
+              <p className="label">Pick a version{usedStories > 0 && <span className="font-normal text-ink-soft">, written from {usedStories} Brain {usedStories === 1 ? 'answer' : 'answers'}</span>}</p>
+              <div role="radiogroup" aria-label="Versions" className="flex flex-wrap gap-1.5">
+                {options.map((o, i) => {
+                  const on = text.trim() === o.text.trim()
+                  return (
+                    <button key={o.hook + i} type="button" role="radio" aria-checked={on}
+                      className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${on ? 'border-brand bg-brand text-white' : 'border-line hover:border-brand hover:text-brand'}`}
+                      onClick={() => setText(o.text)}>
+                      {i + 1}. {o.hook}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
           <div>
             <label htmlFor={`${fid}-t`} className="label">Post</label>
             <textarea id={`${fid}-t`} className="input min-h-72 font-[inherit] leading-relaxed" maxLength={MAX_POST_CHARS} value={text}
@@ -247,7 +269,7 @@ export function DraftDialog({ post, ready, personName }: { post: ContentPost; re
               </div>
               <button type="button" className="btn-primary" disabled={writing || busy || (dirty && Boolean(saved))} onClick={runWrite}
                 title={dirty && saved ? 'Save or undo your edit first' : undefined}>
-                {writing ? 'Writing… (up to a minute)' : saved ? '✦ Rework' : '✦ Write with AI'}
+                {writing ? (saved ? 'Reworking…' : 'Writing 3 versions… (up to two minutes)') : saved ? '✦ Rework' : '✦ Write with AI'}
               </button>
             </div>
           )}

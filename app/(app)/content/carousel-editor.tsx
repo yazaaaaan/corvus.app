@@ -1,5 +1,5 @@
 'use client'
-// Carousel editor: Gemini drafts the slides (server), the admin edits text,
+// Carousel editor: Claude drafts the slides (server), the admin edits text,
 // order and look, and the browser draws each 1080×1350 slide on a canvas and
 // builds the PDF itself (lib/content/pdf.ts): no server work for previews or
 // downloads. Saves go straight to Supabase (RPC, admin-checked).
@@ -175,7 +175,7 @@ export function CarouselDialog({ postId, topic, person, ready, carousel, images 
 
   async function aiDraft() {
     setBusy('ai'); setError(null)
-    const res = await api<Carousel>(`/api/content/posts/${postId}/carousel`, 'POST', {})
+    const res = await api<Carousel>(`/api/content/posts/${postId}/carousel`, 'POST', {}, { timeoutMs: 150_000 })
     setBusy(null)
     if (!res.ok) { setError(res.message); return }
     setSlides(res.data.slides)

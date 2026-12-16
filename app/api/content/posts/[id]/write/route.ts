@@ -1,5 +1,6 @@
-// POST  /api/content/posts/:id/write — Gemini writes (or reworks, with an
-//       optional instruction) the post in the person's voice.
+// POST  /api/content/posts/:id/write — Claude writes three versions of the post
+//       in the person's voice from their Brain stories (the first is saved),
+//       or reworks the draft with an instruction.
 // PATCH /api/content/posts/:id/write — save an admin's own edit of the text.
 // Post and person are read with the caller's own access (RLS: admins only).
 // Tags: CONTENT SEC-AUTHZ SEC-SECRETS
@@ -10,8 +11,9 @@ import { voiceComplete, type PostInput, type VoiceInput } from '@/lib/content/ai
 import { writePost } from '@/lib/content/write'
 import { contentDraftSchema, contentWriteSchema } from '@/lib/validation/schemas'
 import { loadAiCompany } from '@/lib/company/load'
+import { storiesFor } from '@/lib/content/stories'
 
-export const maxDuration = 300 // Gemini retries + fallbacks; waiting is not billed as CPU
+export const maxDuration = 300 // Claude retries + fallbacks; waiting is not billed as CPU
 
 export const POST = route<{ id: string }, typeof contentWriteSchema>({ body: contentWriteSchema, limit: 30 }, async ({ params, body, supabase }) => {
   const id = requireUuid(params.id)
@@ -22,10 +24,11 @@ export const POST = route<{ id: string }, typeof contentWriteSchema>({ body: con
     .select('organization_id, name, role, kind, voice, pillars, audience, avoid, sample_posts, notes').eq('id', post.person_id).maybeSingle<VoiceInput & { organization_id: string }>()
   if (!person) throw new ApiError(404, 'not_found', 'Person not found.')
   if (!voiceComplete(person)) throw new ApiError(422, 'validation', 'Fill in their voice profile first (how they sound and what they post about, or a few example posts).')
-  const company = await loadAiCompany(supabase, person.organization_id, 'content')
-  const r = await writePost(person, post, company, body.instructions)
+  const [company, stories] = await Promise.all([loadAiCompany(supabase, person.organization_id, 'content'), storiesFor(supabase, person.organization_id, person)])
+  const r = await writePost(person, post, company, body.instructions, stories)
   if (!r.ok) { await company.ai.refund(); throw new ApiError(r.status, r.status === 429 ? 'rate_limited' : r.status === 422 ? 'validation' : 'server_error', r.message) }
-  return unwrap(await supabase.rpc('save_content_draft', { p_id: id, p_draft: r.text, p_source: 'ai' }))
+  const saved = unwrap(await supabase.rpc('save_content_draft', { p_id: id, p_draft: r.text, p_source: 'ai' })) as Record<string, unknown>
+  return { ...saved, options: r.options, stories: stories.length }
 })
 
 export const PATCH = route<{ id: string }, typeof contentDraftSchema>({ body: contentDraftSchema, limit: 120 }, async ({ params, body, supabase }) =>
