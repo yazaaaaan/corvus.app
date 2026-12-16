@@ -114,8 +114,9 @@ export function Landing() {
               <circle cx="180" cy="180" r={R} fill="none" stroke="#2b2926" strokeWidth="2" />
               <circle className="loop-ring" cx="180" cy="180" r={R} fill="none" stroke="#c2321f" strokeWidth="2.5" strokeDasharray={C} strokeDashoffset={C} />
               {LOOP.map((_, i) => {
+                // Rounded: server and browser Math.sin differ in the last digits (hydration).
                 const a = (i / LOOP.length) * 2 * Math.PI
-                return <circle key={i} className={`dot-${i}`} cx={180 + R * Math.cos(a)} cy={180 + R * Math.sin(a)} r="6" fill="#2b2926" />
+                return <circle key={i} className={`dot-${i}`} cx={(180 + R * Math.cos(a)).toFixed(2)} cy={(180 + R * Math.sin(a)).toFixed(2)} r="6" fill="#2b2926" />
               })}
             </svg>
             <div className="absolute inset-0 grid place-items-center text-center">
