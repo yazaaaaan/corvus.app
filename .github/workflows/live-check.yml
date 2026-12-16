@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Wait for Vercel to finish deploying this push
@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: env.SUPABASE_ACCESS_TOKEN != ''
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: env.SUPABASE_ACCESS_TOKEN != ''
         with:
           node-version: 22
